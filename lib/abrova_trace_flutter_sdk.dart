@@ -82,6 +82,7 @@ class AbrovaTrace {
 
   /// Initialize AbrovaTrace with configuration
   static Future<void> init(AbrovaTraceConfig config) async {
+    _instance?._restoreFlutterHandler();
     _instance = AbrovaTrace._();
     await _instance!._initialize(config);
   }
@@ -96,6 +97,7 @@ class AbrovaTrace {
     Future<void> Function() app,
   ) async {
     // Initialize AbrovaTrace first (WITHOUT crash detection)
+    _instance?._restoreFlutterHandler();
     _instance = AbrovaTrace._();
     await _instance!._initializeWithoutCrashDetection(config);
 
@@ -781,96 +783,31 @@ class AbrovaTrace {
 
   // === Private Methods ===
 
+  // The app's FlutterError handler from before the SDK's own, and the SDK's own.
+  FlutterExceptionHandler? _previousFlutterHandler;
+  FlutterExceptionHandler? _flutterHandler;
+
+  /// Gives FlutterError back to the handler that was there before, unless the app has set another one since.
+  void _restoreFlutterHandler() {
+    if (_flutterHandler != null && FlutterError.onError == _flutterHandler) {
+      FlutterError.onError = _previousFlutterHandler;
+    }
+    _flutterHandler = null;
+  }
+
   void _setupErrorHandling() {
-    // Flutter error handling
-    FlutterError.onError = (FlutterErrorDetails details) {
-      // An uncaught error of the app's Dart code crashes the session, as in Crashlytics' fatal Flutter errors; errors
-      // the framework marks silent (an image that failed to load, …) do not.
-      if (!details.silent) unawaited(_releaseHealth?.markCrashed());
-      String message = details.exception.toString();
-      String stackTrace = details.stack?.toString() ?? '';
-
-      // Handle cases where exception toString() returns "Uncaught"
-      if (message.isEmpty || message == 'Uncaught' || message.trim().isEmpty) {
-        message = 'Flutter Error: ${details.exception.runtimeType}';
-        if (details.context != null) {
-          message += ' in ${details.context}';
-        }
+    // Flutter error handling. The handler that was there (Flutter's own, which prints the error, or the app's) still
+    // runs after this one.
+    final previous = FlutterError.onError;
+    _previousFlutterHandler = previous;
+    _flutterHandler = (FlutterErrorDetails details) {
+      try {
+        _onFlutterError(details);
+      } finally {
+        previous?.call(details);
       }
-
-      // Enhanced context extraction
-      Map<String, dynamic> extraInfo = {
-        'context': details.context?.toString(),
-        'library': details.library,
-        'exception_type': details.exception.runtimeType.toString(),
-        'breadcrumbs': AbrovaTraceBreadcrumbs.getBreadcrumbsJson(),
-        'user_id': _userId,
-        'is_fatal': details.exception.runtimeType.toString().contains('Fatal'),
-      };
-
-      // Check if this is a PlatformException (from native code)
-      if (details.exception.runtimeType.toString() == 'PlatformException') {
-        extraInfo['is_platform_exception'] = true;
-        extraInfo['platform_error'] = true;
-        try {
-          // Try to extract PlatformException details using dynamic access
-          final dynamic exception = details.exception;
-          extraInfo['platform_code'] = exception.code?.toString() ?? 'unknown';
-          extraInfo['platform_message'] =
-              exception.message?.toString() ?? 'No message';
-          extraInfo['platform_details'] =
-              exception.details?.toString() ?? 'No details';
-        } catch (e) {
-          extraInfo['platform_extraction_error'] = e.toString();
-        }
-      }
-
-      // Add navigation context
-      extraInfo.addAll(AbrovaTraceNavigatorObserver.getNavigationContext());
-
-      // Get widget tree information
-      if (details.informationCollector != null) {
-        try {
-          final info = details.informationCollector!().join('\n');
-          extraInfo['widget_tree'] = info;
-
-          // Extract widget names from the tree
-          final widgetNames = RegExp(r'([A-Z][a-zA-Z0-9_]*)\(')
-              .allMatches(info)
-              .map((m) => m.group(1))
-              .where((name) => name != null)
-              .toSet()
-              .toList();
-          if (widgetNames.isNotEmpty) {
-            extraInfo['widgets_involved'] = widgetNames;
-          }
-        } catch (e) {
-          extraInfo['widget_info_error'] = e.toString();
-        }
-      }
-
-      // Enhanced stack trace with breadcrumbs
-      if (stackTrace.isEmpty) {
-        stackTrace =
-            'No stack trace available\n'
-            'Context: ${details.context?.toString() ?? 'Unknown'}\n'
-            'Library: ${details.library ?? 'Unknown'}\n'
-            'Current Route: ${AbrovaTraceNavigatorObserver.currentRoute ?? 'Unknown'}';
-        // REMOVED: Recent Breadcrumbs from here - they're already in extra
-      }
-
-      _captureError(
-        AbrovaTraceError(
-          message: message,
-          stackTrace: stackTrace,
-          platform: _platformHandler.getPlatform(),
-          environment: _config.environment,
-          release: _config.release,
-          timestamp: DateTime.now(),
-          extra: extraInfo,
-        ),
-      );
     };
+    FlutterError.onError = _flutterHandler;
 
     // Platform-specific error handling
     _platformHandler.setupErrorHandling((error) {
@@ -888,6 +825,7 @@ class AbrovaTrace {
       enhancedExtra.addAll(AbrovaTraceNavigatorObserver.getNavigationContext());
       enhancedExtra['breadcrumbs'] = AbrovaTraceBreadcrumbs.getBreadcrumbsJson();
       enhancedExtra['user_id'] = _userId;
+      enhancedExtra['session_id'] = _currentSessionId;
 
       final enhancedError = AbrovaTraceError(
         message: message,
@@ -903,11 +841,102 @@ class AbrovaTrace {
     });
   }
 
+  void _onFlutterError(FlutterErrorDetails details) {
+    // An uncaught error of the app's Dart code crashes the session, as in Crashlytics' fatal Flutter errors; errors
+    // the framework marks silent (an image that failed to load, …) do not.
+    if (!details.silent) unawaited(_releaseHealth?.markCrashed());
+    String message = details.exception.toString();
+    String stackTrace = details.stack?.toString() ?? '';
+
+    // Handle cases where exception toString() returns "Uncaught"
+    if (message.isEmpty || message == 'Uncaught' || message.trim().isEmpty) {
+      message = 'Flutter Error: ${details.exception.runtimeType}';
+      if (details.context != null) {
+        message += ' in ${details.context}';
+      }
+    }
+
+    // Enhanced context extraction
+    Map<String, dynamic> extraInfo = {
+      'context': details.context?.toString(),
+      'library': details.library,
+      'exception_type': details.exception.runtimeType.toString(),
+      'breadcrumbs': AbrovaTraceBreadcrumbs.getBreadcrumbsJson(),
+      'user_id': _userId,
+      'session_id': _currentSessionId,
+      'is_fatal': details.exception.runtimeType.toString().contains('Fatal'),
+    };
+
+    // Check if this is a PlatformException (from native code)
+    if (details.exception.runtimeType.toString() == 'PlatformException') {
+      extraInfo['is_platform_exception'] = true;
+      extraInfo['platform_error'] = true;
+      try {
+        // Try to extract PlatformException details using dynamic access
+        final dynamic exception = details.exception;
+        extraInfo['platform_code'] = exception.code?.toString() ?? 'unknown';
+        extraInfo['platform_message'] =
+            exception.message?.toString() ?? 'No message';
+        extraInfo['platform_details'] =
+            exception.details?.toString() ?? 'No details';
+      } catch (e) {
+        extraInfo['platform_extraction_error'] = e.toString();
+      }
+    }
+
+    // Add navigation context
+    extraInfo.addAll(AbrovaTraceNavigatorObserver.getNavigationContext());
+
+    // Get widget tree information
+    if (details.informationCollector != null) {
+      try {
+        final info = details.informationCollector!().join('\n');
+        extraInfo['widget_tree'] = info;
+
+        // Extract widget names from the tree
+        final widgetNames = RegExp(r'([A-Z][a-zA-Z0-9_]*)\(')
+            .allMatches(info)
+            .map((m) => m.group(1))
+            .where((name) => name != null)
+            .toSet()
+            .toList();
+        if (widgetNames.isNotEmpty) {
+          extraInfo['widgets_involved'] = widgetNames;
+        }
+      } catch (e) {
+        extraInfo['widget_info_error'] = e.toString();
+      }
+    }
+
+    // Enhanced stack trace with breadcrumbs
+    if (stackTrace.isEmpty) {
+      stackTrace =
+          'No stack trace available\n'
+          'Context: ${details.context?.toString() ?? 'Unknown'}\n'
+          'Library: ${details.library ?? 'Unknown'}\n'
+          'Current Route: ${AbrovaTraceNavigatorObserver.currentRoute ?? 'Unknown'}';
+      // REMOVED: Recent Breadcrumbs from here - they're already in extra
+    }
+
+    _captureError(
+      AbrovaTraceError(
+        message: message,
+        stackTrace: stackTrace,
+        platform: _platformHandler.getPlatform(),
+        environment: _config.environment,
+        release: _config.release,
+        timestamp: DateTime.now(),
+        extra: extraInfo,
+      ),
+    );
+  }
+
   Future<bool> _captureError(AbrovaTraceError error) async {
     if (!_config.enabled) return false;
 
     // Simple rate limiting - don't send the same error more than once per minute
-    final errorKey = '${error.message}_${error.platform}';
+    // (the same message from another place in the code is another error)
+    final errorKey = '${error.message}_${error.platform}_${error.stackTrace.hashCode}';
     final now = DateTime.now();
 
     if (_lastErrorTimes.containsKey(errorKey)) {
@@ -977,6 +1006,8 @@ class AbrovaTrace {
         AbrovaTraceLogger.warning(
           'Server error ${response.statusCode}: ${response.body}',
         );
+        // A busy or failing server is asked again later; any other refusal would be refused again.
+        if (_tryLater(response.statusCode)) await _keepForLater(error);
         return false;
       }
 
@@ -984,14 +1015,17 @@ class AbrovaTrace {
     } catch (e) {
       AbrovaTraceLogger.error('Failed to send error', e);
 
-      // Store offline if enabled
-      if (_config.enableOfflineStorage && !kIsWeb) {
-        await OfflineStorageService.storeError(error);
-        AbrovaTraceLogger.debug('Error stored offline for later sending');
-      }
-
+      await _keepForLater(error);
       return false;
     }
+  }
+
+  static bool _tryLater(int status) => status == 408 || status == 429 || status >= 500;
+
+  Future<void> _keepForLater(AbrovaTraceError error) async {
+    if (!_config.enableOfflineStorage || kIsWeb) return;
+    await OfflineStorageService.storeError(error);
+    AbrovaTraceLogger.debug('Error stored offline for later sending');
   }
 
   /// Send stored offline errors
@@ -1025,8 +1059,7 @@ class AbrovaTrace {
           final status = response.statusCode;
           // Sent, or refused for good (it would be refused again). Kept when
           // the server asks to try later (408, 429) or has a problem (5xx).
-          final refused =
-              status >= 400 && status < 500 && status != 408 && status != 429;
+          final refused = status >= 400 && !_tryLater(status);
           if (status >= 200 && status < 300 || refused) {
             await OfflineStorageService.removeError(i);
             AbrovaTraceLogger.debug(
@@ -1064,6 +1097,7 @@ class AbrovaTrace {
     if (lifecycle != null) WidgetsBinding.instance.removeObserver(lifecycle);
     await _instance?._releaseHealth?.flush();
 
+    _instance?._restoreFlutterHandler();
     _instance?._httpClient.close();
     _instance?._platformHandler.dispose();
     _instance = null;

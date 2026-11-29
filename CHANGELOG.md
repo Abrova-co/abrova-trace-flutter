@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2 - 2026-11-30
+
+- Errors caught automatically name their session (`session_id`), so they count in "users affected".
+- The app's own `FlutterError.onError` handler (or Flutter's, which prints the error) still runs. `close()` gives it back.
+- Errors with the same message from different places in the code are both sent; only the same error is held back for a
+  minute.
+- An error the server could not take (408, 429, 5xx) is kept and sent later, also one caught by the native side
+  (native SDKs Android 0.3.1 and iOS 0.3.1).
+
 ## 0.3.1 - 2026-11-14
 
 - Uses native SDKs Android 0.3.0 and iOS 0.3.0. They can report sessions themselves; in a Flutter app the Flutter SDK
