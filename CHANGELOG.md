@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 - 2026-11-30
+
+- An uncaught async error (`initWithZone`) has its own message as the title (it was "Uncaught async error", and what was thrown was lost).
+- `captureException` with a `message` also sends what was thrown (`exception_type`, `exception_message`).
+- Native SDKs Android 0.3.2 and iOS 0.3.2: logging from any thread, readable native crashes in release builds, and a wrong key never stops the app. Android release apps no longer stop at launch with Android Gradle Plugin 9 (the Flutter template's; "WorkDatabase").
+
 ## 0.3.2 - 2026-11-30
 
 - Errors caught automatically name their session (`session_id`), so they count in "users affected".

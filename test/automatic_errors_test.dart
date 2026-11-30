@@ -115,6 +115,14 @@ void main() {
     expect(errors, hasLength(2));
   });
 
+  test("a title of the app's own does not hide what was thrown", () async {
+    await start();
+    await AbrovaTrace.captureException(StateError('what happened'), message: 'my title');
+    await until(() => errors.isNotEmpty);
+    expect(errors.single['message'], 'my title');
+    expect((errors.single['extra'] as Map)['exception_message'], contains('what happened'));
+  });
+
   for (final code in [500, 503, 429, 408]) {
     test('answer $code: the error is kept and sent later with the same event id', () async {
       status = code;

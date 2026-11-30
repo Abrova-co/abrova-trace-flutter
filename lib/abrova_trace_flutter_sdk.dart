@@ -132,7 +132,6 @@ class AbrovaTrace {
         captureException(
           error,
           stackTrace: stackTrace,
-          message: 'Uncaught async error',
           extra: {
             'error_type': 'async_zone_error',
             'caught_by': 'runZonedGuarded',
@@ -431,6 +430,12 @@ class AbrovaTrace {
       'user_id': instance._userId,
       'session_id': instance._currentSessionId,
     };
+
+    // The app's own title must not hide what was thrown.
+    if (message != null) {
+      enhancedExtra['exception_type'] = exception.runtimeType.toString();
+      enhancedExtra['exception_message'] = exception.toString();
+    }
 
     // Append user-provided extra data if available
     if (extra != null) {
