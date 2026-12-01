@@ -15,6 +15,7 @@ import 'src/constants/abrova_trace_constants.dart';
 import 'src/services/abrova_trace_logger.dart';
 import 'src/services/device_context_service.dart';
 import 'src/services/session/release_health.dart';
+import 'src/trusted_roots.dart';
 // Log service is imported via export above
 
 export 'src/models/abrova_trace_error.dart';
@@ -82,6 +83,7 @@ class AbrovaTrace {
 
   /// Initialize AbrovaTrace with configuration
   static Future<void> init(AbrovaTraceConfig config) async {
+    trustAbrovaRoots();
     _instance?._restoreFlutterHandler();
     _instance = AbrovaTrace._();
     await _instance!._initialize(config);
@@ -97,6 +99,7 @@ class AbrovaTrace {
     Future<void> Function() app,
   ) async {
     // Initialize AbrovaTrace first (WITHOUT crash detection)
+    trustAbrovaRoots();
     _instance?._restoreFlutterHandler();
     _instance = AbrovaTrace._();
     await _instance!._initializeWithoutCrashDetection(config);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 - 2026-12-01
+
+- Windows and Linux: more reliable connections on newly installed computers.
+
 ## 0.3.3 - 2026-11-30
 
 - An uncaught async error (`initWithZone`) has its own message as the title (it was "Uncaught async error", and what was thrown was lost).
