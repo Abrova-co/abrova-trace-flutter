@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 - 2026-12-04
+
+- Android: Java and Kotlin crashes in the first seconds of a launch keep their stack. The Android SDK now starts when the app's process starts, with the configuration your Dart code gave at its last launch (the first launch after install starts it from Dart, as before). After an app update the saved release takes the new version and build number.
+- Native SDK Android 0.3.3.
+
 ## 0.3.4 - 2026-12-01
 
 - Windows and Linux: more reliable connections on newly installed computers.

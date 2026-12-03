@@ -1,2 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Starts the Android SDK at process start with the app's last configuration (EarlyStart.kt), so Java and
+             Kotlin crashes in the first seconds of a launch keep their stack. -->
+        <provider
+            android:name="ir.abrova.trace.sdk.flutter.AbrovaTraceEarlyStartProvider"
+            android:authorities="${applicationId}.abrova-trace-flutter-early-start"
+            android:exported="false" />
+    </application>
 </manifest>

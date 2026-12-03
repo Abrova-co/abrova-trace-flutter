@@ -90,6 +90,9 @@ class AbrovaTraceFlutterSdkPlugin : FlutterPlugin, MethodChannel.MethodCallHandl
             enableReleaseHealth = false
         )
 
+        // Kept for the next launch, so the Android SDK starts there before Dart (see EarlyStart). When it already
+        // started early this launch, init takes this configuration instead of the saved one.
+        EarlyStart.save(applicationContext, config)
         AbrovaTrace.init(applicationContext, config)
         result.success(null)
     }
