@@ -18,7 +18,7 @@ class Breadcrumb {
   Map<String, dynamic> toJson() => {
     'message': message,
     'type': type.name,
-    'timestamp': timestamp.toIso8601String(),
+    'timestamp': timestamp.toUtc().toIso8601String(),
     if (data != null) 'data': data,
   };
 

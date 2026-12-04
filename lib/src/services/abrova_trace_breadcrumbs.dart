@@ -94,7 +94,7 @@ class AbrovaTraceBreadcrumbs {
   /// Get breadcrumbs as formatted string for debugging
   static String getBreadcrumbsString() {
     return _breadcrumbs
-        .map((b) => '${b.timestamp.toIso8601String()}: $b')
+        .map((b) => '${b.timestamp.toUtc().toIso8601String()}: $b')
         .join('\n');
   }
 }

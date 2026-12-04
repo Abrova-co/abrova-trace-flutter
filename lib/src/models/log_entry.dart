@@ -31,7 +31,7 @@ class LogEntry {
     return {
       'message': message,
       'level': level.value,
-      if (timestamp != null) 'timestamp': timestamp!.toIso8601String(),
+      if (timestamp != null) 'timestamp': timestamp!.toUtc().toIso8601String(),
       if (metadata != null) 'metadata': metadata,
       if (userId != null) 'userId': userId,
     };

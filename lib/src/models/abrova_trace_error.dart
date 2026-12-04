@@ -48,7 +48,7 @@ class AbrovaTraceError {
       'stack_trace': stackTrace,
       'platform': platform,
       'environment': environment,
-      'timestamp': timestamp.toIso8601String(),
+      'timestamp': timestamp.toUtc().toIso8601String(),
       'event_id': eventId,
     };
 

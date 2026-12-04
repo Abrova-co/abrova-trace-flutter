@@ -55,7 +55,7 @@ void main() {
         final entry = LogEntry(message: 'Test', timestamp: now);
 
         final json = entry.toJson();
-        expect(json['timestamp'], now.toIso8601String());
+        expect(json['timestamp'], now.toUtc().toIso8601String()); // always UTC, whatever the device's zone
       });
 
       test('excludes null optional fields', () {

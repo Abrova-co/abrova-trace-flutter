@@ -61,7 +61,7 @@ void main() {
         expect(json['stack_trace'], 'stack trace');
         expect(json['platform'], 'flutter_ios');
         expect(json['environment'], 'production');
-        expect(json['timestamp'], now.toIso8601String());
+        expect(json['timestamp'], now.toUtc().toIso8601String()); // always UTC, whatever the device's zone
       });
 
       test('includes release_version when set', () {

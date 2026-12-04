@@ -556,7 +556,7 @@ class AbrovaTrace {
         'platform': _platformHandler.getPlatform(),
         'environment': _config.environment,
         'release': _config.release,
-        'timestamp': DateTime.now().toIso8601String(),
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
         'user_id': _userId,
         if (breadcrumbs != null) 'breadcrumbs': breadcrumbs,
         if (cleanExtra.isNotEmpty) 'extra': cleanExtra,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 - 2026-12-04
+
+- Breadcrumbs, log lines and messages carry their time in UTC. On a device whose clock is set to another time zone they were sent as local time without a zone, so the dashboard showed them hours away from the error.
+
 ## 0.3.5 - 2026-12-04
 
 - Android: Java and Kotlin crashes in the first seconds of a launch keep their stack. The Android SDK now starts when the app's process starts, with the configuration your Dart code gave at its last launch (the first launch after install starts it from Dart, as before). After an app update the saved release takes the new version and build number.

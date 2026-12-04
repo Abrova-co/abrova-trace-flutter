@@ -54,7 +54,7 @@ void main() {
         final json = crumb.toJson();
         expect(json['message'], 'Test');
         expect(json['type'], 'info');
-        expect(json['timestamp'], now.toIso8601String());
+        expect(json['timestamp'], now.toUtc().toIso8601String()); // always UTC, whatever the device's zone
         expect(json.containsKey('data'), isFalse);
       });
 
