@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.7 - 2026-12-11
+
+- Errors waiting to be sent are kept in the app's own folder, in a file for each project key. On a computer they were kept in the user's Documents folder, which every app shares, so another app built with this SDK could send them to its own project. Now an app only ever sends its own errors, to its own project.
+- Phones: errors an earlier version kept are moved to the new place on the first start and sent as before. Computers: the old file in Documents is left alone, because its errors may belong to another app.
+
 ## 0.3.6 - 2026-12-04
 
 - Breadcrumbs, log lines and messages carry their time in UTC. On a device whose clock is set to another time zone they were sent as local time without a zone, so the dashboard showed them hours away from the error.

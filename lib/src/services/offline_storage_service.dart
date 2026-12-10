@@ -1,17 +1,27 @@
 // lib/src/services/offline_storage_service.dart
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/abrova_trace_error.dart';
 
-/// Service for storing errors offline when network is unavailable
+/// Service for storing errors offline when network is unavailable.
+///
+/// Errors are kept in the app's own support folder, in a file named after the project key, so an app never reads
+/// another app's errors (on a computer the documents folder is shared by all the user's apps) and never sends
+/// errors that belong to another project.
 class OfflineStorageService {
   static const String _fileName = 'abrova_trace_offline_errors.json';
   static const int _maxStoredErrors = 100;
 
   static File? _file;
+  static String? _apiKey;
+
+  /// Tests set this to act as a phone (true) or a computer (false); null asks the platform.
+  @visibleForTesting
+  static bool? isPhoneForTesting;
   static bool _isInitialized = false;
   static Future<void>? _initializing;
 
@@ -29,12 +39,32 @@ class OfflineStorageService {
   @visibleForTesting
   static void resetForTesting() {
     _file = null;
+    _apiKey = null;
+    isPhoneForTesting = null;
     _isInitialized = false;
     _initializing = null;
     _tail = Future.value();
   }
 
-  /// Initialize the offline storage. Needs the Flutter binding (it asks the platform for the documents folder).
+  /// Sets the project key whose errors this storage keeps. Called by AbrovaTrace before storage is used; a new key
+  /// opens that key's own file.
+  static void useKey(String apiKey) {
+    if (_apiKey == apiKey) return;
+    _apiKey = apiKey;
+    _file = null;
+    _isInitialized = false;
+    _initializing = null;
+  }
+
+  /// The file name for a key: a short hash, never the key itself.
+  @visibleForTesting
+  static String fileNameFor(String? apiKey) {
+    if (apiKey == null || apiKey.isEmpty) return _fileName;
+    final hash = sha256.convert(utf8.encode(apiKey)).toString().substring(0, 16);
+    return 'abrova_trace_offline_errors_$hash.json';
+  }
+
+  /// Initialize the offline storage. Needs the Flutter binding (it asks the platform for the app's folder).
   /// Callers at the same time share one attempt; after a failed attempt the next call tries again. Every other
   /// method calls this first, so storage sets itself up on first use.
   static Future<void> initialize() {
@@ -44,11 +74,31 @@ class OfflineStorageService {
 
   static Future<void> _open() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      _file = File('${directory.path}/$_fileName');
+      final directory = await getApplicationSupportDirectory();
+      await directory.create(recursive: true);
+      final file = File('${directory.path}/${fileNameFor(_apiKey)}');
+      await _moveOldPhoneFile(file);
+      _file = file;
       _isInitialized = true;
     } catch (e) {
       debugPrint('AbrovaTrace: Failed to initialize offline storage: $e');
+    }
+  }
+
+  /// Versions up to 0.3.6 kept the file in the documents folder. On a phone that folder belongs to the app alone,
+  /// so its errors are moved into the new file once. On a computer it is shared by all the user's apps and the
+  /// errors in it may belong to another app, so it is left alone.
+  static Future<void> _moveOldPhoneFile(File target) async {
+    if (!(isPhoneForTesting ?? (Platform.isAndroid || Platform.isIOS))) return;
+    try {
+      final old = File('${(await getApplicationDocumentsDirectory()).path}/$_fileName');
+      if (!await old.exists()) return;
+      if (!await target.exists()) {
+        await old.copy(target.path);
+      }
+      await old.delete();
+    } catch (e) {
+      debugPrint('AbrovaTrace: Failed to move offline errors: $e');
     }
   }
 

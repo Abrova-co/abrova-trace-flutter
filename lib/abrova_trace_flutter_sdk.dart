@@ -147,6 +147,7 @@ class AbrovaTrace {
   Future<void> _initialize(AbrovaTraceConfig config) async {
     _config = config;
     _platformHandler = PlatformHandler.create();
+    OfflineStorageService.useKey(config.apiKey);
 
     // Configure logger
     AbrovaTraceLogger.setEnabled(_config.debug);
@@ -202,6 +203,7 @@ class AbrovaTrace {
   Future<void> _initializeWithoutCrashDetection(AbrovaTraceConfig config) async {
     _config = config;
     _platformHandler = PlatformHandler.create();
+    OfflineStorageService.useKey(config.apiKey);
 
     // Configure logger
     AbrovaTraceLogger.setEnabled(_config.debug);
