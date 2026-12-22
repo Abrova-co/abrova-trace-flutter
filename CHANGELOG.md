@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-12-22
+
+- Every error says what it is, so Abrova Trace can list it under Crashes, Freezes, Errors or Warnings: uncaught Flutter, async and isolate errors are crashes, errors you capture are errors.
+- `captureException` takes an optional `level`. `AbrovaTrace.captureException(e, stackTrace: stackTrace, level: MessageLevel.warning)` reports a warning. Without `level` nothing changes.
+- Errors kept while offline keep what they are when they are sent later. Errors kept by an earlier version are sent as before.
+- Uses the Android and iOS Trace SDKs 0.4.0, so native crashes and freezes say what they are too.
+
 ## 0.3.7 - 2026-12-11
 
 - Errors waiting to be sent are kept in the app's own folder, in a file for each project key. On a computer they were kept in the user's Documents folder, which every app shares, so another app built with this SDK could send them to its own project. Now an app only ever sends its own errors, to its own project.

@@ -18,7 +18,7 @@ Add the package to `pubspec.yaml`:
 dependencies:
   abrova_trace_flutter_sdk:
     hosted: https://center.abrova.ir/api/packages/abrova/pub
-    version: ^0.3.7
+    version: ^0.4.0
 ```
 
 Then run `flutter pub get`. Nothing else is needed: the native Android and iOS SDKs come with the plugin.
@@ -65,6 +65,12 @@ try {
 } catch (e, stackTrace) {
   await AbrovaTrace.captureException(e, stackTrace: stackTrace, extra: {'cart_items': 3});
 }
+```
+
+Report something that is not a real error as a warning (listed under Warnings in Abrova Trace):
+
+```dart
+await AbrovaTrace.captureException(e, stackTrace: stackTrace, level: MessageLevel.warning);
 ```
 
 Capture a message:

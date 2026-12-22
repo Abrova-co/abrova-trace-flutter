@@ -401,6 +401,8 @@ class AbrovaTrace {
   /// [extra] - Additional context data
   /// [tags] - Tags for categorization
   /// [callback] - Callback with success status
+  /// [level] - Optional severity. [MessageLevel.warning] reports it as a warning (listed under Warnings, not
+  ///   Errors). Without it the report is an error, as before.
   static Future<void> captureException(
     dynamic exception, {
     StackTrace? stackTrace,
@@ -408,6 +410,7 @@ class AbrovaTrace {
     Map<String, dynamic>? extra,
     Map<String, String>? tags,
     void Function(bool success)? callback,
+    MessageLevel? level,
   }) async {
     if (!instance._isInitialized) {
       callback?.call(false);
@@ -463,6 +466,8 @@ class AbrovaTrace {
         timestamp: DateTime.now(),
         extra: enhancedExtra,
         tags: mergedTags,
+        level: level?.value,
+        kind: level == MessageLevel.warning ? 'warning' : null,
       ),
     );
 
@@ -978,6 +983,8 @@ class AbrovaTrace {
       extra: await _withContext(error.extra),
       tags: error.tags,
       url: error.url,
+      level: error.level,
+      kind: error.kind,
     );
 
     try {

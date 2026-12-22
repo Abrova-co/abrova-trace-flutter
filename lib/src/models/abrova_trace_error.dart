@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'issue_kind.dart';
+
 /// Represents an error captured by AbrovaTrace
 class AbrovaTraceError {
   final String message;
@@ -11,6 +13,14 @@ class AbrovaTraceError {
   final Map<String, dynamic>? extra;
   final Map<String, String>? tags;
   final String? url;
+
+  /// The level the app reported the error with (`warning`, …). Null for errors caught automatically and for
+  /// `captureException` without a `level`; such reports send no level, as before.
+  final String? level;
+
+  /// What the error is: `crash`, `freeze`, `error` or `warning`. Null works it out from the report when it is sent
+  /// (an uncaught error is a crash, anything else an error unless reported as a warning).
+  final String? kind;
 
   /// Identifies this one event. An error that is sent again (for example a
   /// copy stored while offline) keeps its id, so the server counts it once.
@@ -27,6 +37,8 @@ class AbrovaTraceError {
     this.tags,
     this.url,
     String? eventId,
+    this.level,
+    this.kind,
   }) : eventId = eventId ?? _newEventId();
 
   static final Random _random = Random.secure();
@@ -85,6 +97,12 @@ class AbrovaTraceError {
     if (url != null) {
       json['url'] = url;
     }
+
+    if (level != null) {
+      json['level'] = level;
+    }
+
+    json['kind'] = issueKinds.contains(kind) ? kind : issueKindOf(json);
 
     return json;
   }
