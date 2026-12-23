@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 - 2026-12-24
+
+- Android and iOS: no false freeze (ANR) reports while the app starts. The freeze watch begins once the app has drawn its first frame. Loading a debug build (several seconds) or a cold start on a slow phone was reported as a freeze. Freezes while the app is on screen are reported as before; nothing is reported while a debugger is attached.
+- New options `captureAnr` (default `true`) and `anrTimeout` (default 5 seconds, at least 1 second) in `AbrovaTraceConfig` turn the freeze watch on Android and iOS off or change how long the main thread must be stuck. No effect on web and desktop.
+- Uses the Android and iOS Trace SDKs 0.4.1.
+
 ## 0.4.1 - 2026-12-23
 
 - Web: logs, errors and sessions now reach Abrova Trace from Safari (every browser on iPhone and iPad) and Firefox. In a browser the SDK no longer sets the `User-Agent` header, which those browsers refused; the browser sends its own. Android, iOS and desktop send the SDK's `User-Agent` as before. Nothing to change in your code.

@@ -56,6 +56,14 @@ class AbrovaTraceConfig {
   /// time, [release], [environment], the platform and the user id set with `setUserId`. Free.
   final bool enableReleaseHealth;
 
+  /// Report freezes (ANR) on Android and iOS (default: true): the main thread stuck for [anrTimeout]. The watch
+  /// starts at the app's first drawn frame, so a slow start is not reported, and nothing is reported while a
+  /// debugger is attached. No effect on web and desktop.
+  final bool captureAnr;
+
+  /// How long the main thread must be stuck before it counts as a freeze on Android and iOS (default: 5 seconds).
+  final Duration anrTimeout;
+
   /// Custom log handler to receive SDK logs
   ///
   /// Use this to forward logs to your own logging system or display them
@@ -87,6 +95,8 @@ class AbrovaTraceConfig {
     this.enableOfflineStorage = true,
     this.collectDeviceInfo = true,
     this.enableReleaseHealth = true,
+    this.captureAnr = true,
+    this.anrTimeout = const Duration(seconds: 5),
     this.logHandler,
   }) : apiUrl = apiUrl ?? AbrovaTraceConstants.apiUrl;
 
@@ -110,6 +120,8 @@ class AbrovaTraceConfig {
     bool? enableOfflineStorage,
     bool? collectDeviceInfo,
     bool? enableReleaseHealth,
+    bool? captureAnr,
+    Duration? anrTimeout,
     AbrovaTraceLogCallback? logHandler,
   }) {
     return AbrovaTraceConfig(
@@ -127,6 +139,8 @@ class AbrovaTraceConfig {
       enableOfflineStorage: enableOfflineStorage ?? this.enableOfflineStorage,
       collectDeviceInfo: collectDeviceInfo ?? this.collectDeviceInfo,
       enableReleaseHealth: enableReleaseHealth ?? this.enableReleaseHealth,
+      captureAnr: captureAnr ?? this.captureAnr,
+      anrTimeout: anrTimeout ?? this.anrTimeout,
       logHandler: logHandler ?? this.logHandler,
     );
   }

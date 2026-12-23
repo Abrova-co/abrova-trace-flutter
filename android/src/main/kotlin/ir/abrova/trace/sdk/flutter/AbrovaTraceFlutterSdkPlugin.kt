@@ -81,7 +81,7 @@ class AbrovaTraceFlutterSdkPlugin : FlutterPlugin, MethodChannel.MethodCallHandl
             captureUncaughtExceptions = call.argument<Boolean>("captureUncaughtExceptions") ?: true,
             captureSignalCrashes = call.argument<Boolean>("captureSignalCrashes") ?: true,
             captureAnr = call.argument<Boolean>("captureAnr") ?: true,
-            anrTimeoutMs = (call.argument<Int>("anrTimeoutMs") ?: 5000).toLong(),
+            anrTimeoutMs = call.argument<Number>("anrTimeoutMs")?.toLong() ?: 5000L,
             maxBreadcrumbs = call.argument<Int>("maxBreadcrumbs") ?: 20,
             enableOfflineStorage = call.argument<Boolean>("enableOfflineStorage") ?: true,
             sampleRate = (call.argument<Double>("sampleRate") ?: 1.0).toFloat(),
