@@ -68,6 +68,16 @@ class AbrovaTrace {
   ReleaseHealth? _releaseHealth;
   _ReleaseHealthLifecycle? _lifecycle;
 
+  // Errors kept on the device while it had no connection: sent at init, after the next error that goes through, and
+  // every [storedRetryInterval] while some are kept (an app that runs for days must not wait for its next start).
+  Timer? _storedRetry;
+  bool _sendingStored = false;
+  bool _mayHaveStored = false;
+
+  /// How often kept errors are tried again while the app runs. Tests make it short.
+  @visibleForTesting
+  static Duration storedRetryInterval = const Duration(minutes: 1);
+
   /// The release-health session id when it runs (so errors name the session they happened in), else this run's id.
   String get _currentSessionId => _releaseHealth?.sessionId ?? _sessionId;
 
@@ -193,6 +203,7 @@ class AbrovaTrace {
 
     // Try to send any stored offline errors
     if (_config.enableOfflineStorage && !kIsWeb) {
+      _mayHaveStored = true;
       _sendStoredErrors();
     }
 
@@ -989,6 +1000,8 @@ class AbrovaTrace {
         AbrovaTraceLogger.debug(
           'Error sent successfully (${response.statusCode})',
         );
+        // The connection is back: the errors kept while it was away go now too.
+        if (_mayHaveStored) unawaited(_sendStoredErrors());
       } else {
         AbrovaTraceLogger.warning(
           'Server responded with ${response.statusCode}: ${response.body}',
@@ -1023,13 +1036,43 @@ class AbrovaTrace {
   Future<void> _keepForLater(AbrovaTraceError error) async {
     if (!_config.enableOfflineStorage || kIsWeb) return;
     await OfflineStorageService.storeError(error);
+    _mayHaveStored = true;
+    _keepRetrying();
     AbrovaTraceLogger.debug('Error stored offline for later sending');
   }
 
-  /// Send stored offline errors
+  /// Tries the kept errors again every [storedRetryInterval] until none is left.
+  void _keepRetrying() {
+    if (_storedRetry != null || !_isInitialized) return;
+    _storedRetry = Timer.periodic(storedRetryInterval, (_) => unawaited(_sendStoredErrors()));
+  }
+
+  void _stopRetrying() {
+    _storedRetry?.cancel();
+    _storedRetry = null;
+  }
+
+  /// Send stored offline errors. One pass at a time; stops at the first network failure and tries again later.
   Future<void> _sendStoredErrors() async {
     if (!_config.enableOfflineStorage || kIsWeb) return;
+    if (_sendingStored) return;
+    _sendingStored = true;
+    try {
+      await _sendStoredErrorsOnce();
+    } finally {
+      _sendingStored = false;
+    }
+    // Some are still kept (no connection, or the server asked to try later): keep trying while the app runs.
+    final left = await OfflineStorageService.hasStoredErrors().catchError((_) => true);
+    _mayHaveStored = left;
+    if (left) {
+      _keepRetrying();
+    } else {
+      _stopRetrying();
+    }
+  }
 
+  Future<void> _sendStoredErrorsOnce() async {
     try {
       final storedErrors = await OfflineStorageService.getStoredErrors();
       if (storedErrors.isEmpty) return;
@@ -1078,6 +1121,7 @@ class AbrovaTrace {
   /// Close the client and clean up resources
   static Future<void> close() async {
     AbrovaTraceBreadcrumbs.addSystem('AbrovaTrace SDK closed');
+    _instance?._stopRetrying();
 
     // Flush any pending logs
     await _instance?._logService?.flush();

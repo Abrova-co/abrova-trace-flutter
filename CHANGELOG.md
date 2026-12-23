@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 - 2026-12-24
+
+- Errors kept on the device while it could not reach the server are sent while the app runs: they are tried again every minute until none is left, and right after the next error that goes through, not only at the next start. Reports the server refuses for good are dropped and the others kept, as before; each keeps its event id and the time it happened.
+- Uses the Android and iOS Trace SDKs 0.4.2, which do the same for errors kept by the native side.
+
 ## 0.4.2 - 2026-12-24
 
 - Android and iOS: no false freeze (ANR) reports while the app starts. The freeze watch begins once the app has drawn its first frame. Loading a debug build (several seconds) or a cold start on a slow phone was reported as a freeze. Freezes while the app is on screen are reported as before; nothing is reported while a debugger is attached.
