@@ -7,6 +7,7 @@ import '../models/performance_span.dart';
 import '../services/abrova_trace_breadcrumbs.dart';
 import '../constants/abrova_trace_constants.dart';
 import '../services/abrova_trace_logger.dart';
+import '../network/request_headers.dart';
 
 /// HTTP client that tracks performance spans and sends them to AbrovaTrace APM
 ///
@@ -194,11 +195,7 @@ class PerformanceHttpClient extends http.BaseClient {
     try {
       final response = await http.post(
         Uri.parse('$_apiUrl/api/performance/spans/batch'),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': _apiKey,
-          'User-Agent': 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($_platform; ${_releaseVersion ?? 'unknown'})',
-        },
+        headers: traceHeaders(_apiKey, 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($_platform; ${_releaseVersion ?? 'unknown'})'),
         body: jsonEncode({
           'spans': spansToSend.map((s) => s.toJson()).toList(),
         }),

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/log_entry.dart';
 import '../constants/abrova_trace_constants.dart';
 import 'abrova_trace_logger.dart';
+import '../network/request_headers.dart';
 
 /// Service for batching and sending logs to AbrovaTrace
 ///
@@ -162,11 +163,7 @@ class LogService with WidgetsBindingObserver {
 
       final response = await _httpClient.post(
         Uri.parse('$apiUrl/api/logs/ingest'),
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'User-Agent': 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($platform)',
-        },
+        headers: traceHeaders(apiKey, 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($platform)'),
         body: jsonEncode(payload),
       );
 
@@ -223,11 +220,7 @@ class LogService with WidgetsBindingObserver {
 
       final response = await _httpClient.post(
         Uri.parse('$apiUrl/api/logs/ingest/batch'),
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'User-Agent': 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($platform)',
-        },
+        headers: traceHeaders(apiKey, 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} ($platform)'),
         body: jsonEncode(payload),
       );
 

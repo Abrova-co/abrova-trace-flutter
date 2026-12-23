@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/performance_span.dart';
 import '../constants/abrova_trace_constants.dart';
 import '../services/abrova_trace_logger.dart';
+import '../network/request_headers.dart';
 
 /// Helper class for tracking performance of custom operations
 ///
@@ -195,11 +196,7 @@ class PerformanceTracker {
     try {
       final response = await http.post(
         Uri.parse('$_apiUrl/api/performance/spans'),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': _apiKey,
-          'User-Agent': 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} (${_platform ?? 'flutter'}; ${_releaseVersion ?? 'unknown'})',
-        },
+        headers: traceHeaders(_apiKey, 'AbrovaTrace-SDK/${AbrovaTraceConstants.sdkVersion} (${_platform ?? 'flutter'}; ${_releaseVersion ?? 'unknown'})'),
         body: jsonEncode(span.toJson()),
       );
 

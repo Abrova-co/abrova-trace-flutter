@@ -16,6 +16,7 @@ import 'src/services/abrova_trace_logger.dart';
 import 'src/services/device_context_service.dart';
 import 'src/services/session/release_health.dart';
 import 'src/trusted_roots.dart';
+import 'src/network/request_headers.dart';
 // Log service is imported via export above
 
 export 'src/models/abrova_trace_error.dart';
@@ -576,11 +577,7 @@ class AbrovaTrace {
       final response = await _httpClient
           .post(
             Uri.parse(url),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-API-Key': _config.apiKey,
-              'User-Agent': _platformHandler.getUserAgent(_config.release),
-            },
+            headers: traceHeaders(_config.apiKey, _platformHandler.getUserAgent(_config.release)),
             body: jsonEncode(payload),
           )
           .timeout(Duration(seconds: _config.timeout));
@@ -621,13 +618,7 @@ class AbrovaTrace {
       final response = await instance._httpClient
           .post(
             Uri.parse('${instance._config.apiUrl}/api/performance/spans'),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-API-Key': instance._config.apiKey,
-              'User-Agent': instance._platformHandler.getUserAgent(
-                instance._config.release,
-              ),
-            },
+            headers: traceHeaders(instance._config.apiKey, instance._platformHandler.getUserAgent(instance._config.release)),
             body: jsonEncode(span.toJson()),
           )
           .timeout(Duration(seconds: instance._config.timeout));
@@ -664,13 +655,7 @@ class AbrovaTrace {
             Uri.parse(
               '${instance._config.apiUrl}/api/performance/spans/batch',
             ),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-API-Key': instance._config.apiKey,
-              'User-Agent': instance._platformHandler.getUserAgent(
-                instance._config.release,
-              ),
-            },
+            headers: traceHeaders(instance._config.apiKey, instance._platformHandler.getUserAgent(instance._config.release)),
             body: jsonEncode({'spans': spans.map((s) => s.toJson()).toList()}),
           )
           .timeout(Duration(seconds: instance._config.timeout));
@@ -995,11 +980,7 @@ class AbrovaTrace {
       final response = await _httpClient
           .post(
             Uri.parse('${_config.apiUrl}/api/errors'),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-API-Key': _config.apiKey,
-              'User-Agent': _platformHandler.getUserAgent(_config.release),
-            },
+            headers: traceHeaders(_config.apiKey, _platformHandler.getUserAgent(_config.release)),
             body: jsonEncode(payload),
           )
           .timeout(Duration(seconds: _config.timeout));
@@ -1064,11 +1045,7 @@ class AbrovaTrace {
           final response = await _httpClient
               .post(
                 Uri.parse('${_config.apiUrl}/api/errors'),
-                headers: {
-                  'Content-Type': 'application/json',
-                  'X-API-Key': _config.apiKey,
-                  'User-Agent': _platformHandler.getUserAgent(_config.release),
-                },
+                headers: traceHeaders(_config.apiKey, _platformHandler.getUserAgent(_config.release)),
                 body: jsonEncode(payload),
               )
               .timeout(Duration(seconds: _config.timeout));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 - 2026-12-23
+
+- Web: logs, errors and sessions now reach Abrova Trace from Safari (every browser on iPhone and iPad) and Firefox. In a browser the SDK no longer sets the `User-Agent` header, which those browsers refused; the browser sends its own. Android, iOS and desktop send the SDK's `User-Agent` as before. Nothing to change in your code.
+
 ## 0.4.0 - 2026-12-22
 
 - Every error says what it is, so Abrova Trace can list it under Crashes, Freezes, Errors or Warnings: uncaught Flutter, async and isolate errors are crashes, errors you capture are errors.

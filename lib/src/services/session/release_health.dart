@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../abrova_trace_logger.dart';
 import 'session_store.dart';
+import '../../network/request_headers.dart';
 
 /// Asks the native side whether the app's process ended in a native crash after [sinceMs] (Android: the exit
 /// reasons, iOS: a pending crash report). False when unknown.
@@ -136,7 +137,7 @@ class ReleaseHealth {
       final response = await _client
           .post(
             Uri.parse('$apiUrl/api/sessions'),
-            headers: {'Content-Type': 'application/json', 'X-API-Key': apiKey, 'User-Agent': userAgent},
+            headers: traceHeaders(apiKey, userAgent),
             body: jsonEncode({'sessions': batch}),
           )
           .timeout(timeout);
